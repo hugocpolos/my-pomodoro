@@ -175,7 +175,7 @@ void Pomodoro::Run()
 int main(int argc, char **argv)
 {
     if (argc != 4 && argc != 3) {
-        std::cout << "Usage: " << argv[0] << "active_time rest_time [cycles]" << std::endl;
+        std::cout << "Usage: " << argv[0] << " active_time rest_time [cycles]" << std::endl;
         return 1;
     }
 
