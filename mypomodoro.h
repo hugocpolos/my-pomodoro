@@ -4,6 +4,8 @@ namespace PomodoroIO {
 
 void ClearScreen();
 void PlayBell();
+std::string RemainingTimeFormat(uint32_t remaining_time);
+std::string Padding(uint32_t remaining_time);
 void ShowMessage(std::string s, unsigned int remaining = 0);
 
 }  // namespace PomodoroIO

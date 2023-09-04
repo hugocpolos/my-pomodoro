@@ -1,6 +1,9 @@
 #include <iostream>
 #include <unistd.h>
 #include <string>
+#include <sstream>
+#include <iomanip>
+
 #include "mypomodoro.h"
 
 void PomodoroIO::ClearScreen()
@@ -15,6 +18,49 @@ void PomodoroIO::PlayBell()
     system("(speaker-test -t sine -f 644 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
     system("(speaker-test -t sine -f 844 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
     system("(speaker-test -t sine -f 644 1>/dev/null)& pid=$!; sleep 0.3s; kill -9 $pid");
+}
+
+std::string PomodoroIO::RemainingTimeFormat(uint32_t remaining_time)
+{
+    std::stringstream _s;
+
+    const auto hours = remaining_time / 3600;
+    remaining_time %= 3600;
+    const auto minutes = remaining_time / 60;
+    remaining_time %= 60;
+    const auto seconds = remaining_time;
+
+    if (hours) {
+        _s << std::setw(2) << std::to_string(hours) << "h ";
+    }
+    if (hours || minutes) {
+        _s << std::setw(2) << std::to_string(minutes) << "min ";
+    }
+    _s << std::setw(2) << std::to_string(seconds) << "s";
+    return _s.str();
+}
+
+std::string PomodoroIO::Padding(uint32_t remaining_time)
+{
+    uint32_t padding_size = 0;
+
+    auto hours = remaining_time / 3600;
+    if (hours) {
+        padding_size = 18;
+    }
+
+    remaining_time %= 3600;
+    auto minutes = remaining_time / 60;
+    if (!padding_size && minutes) {
+        padding_size = 20;
+    }
+
+    if (!padding_size) {
+        padding_size = 22;
+    }
+
+    // padding when only the seconds are being shown
+    return std::string(padding_size, ' ');
 }
 
 void PomodoroIO::ShowMessage(std::string s, unsigned int remaining)
@@ -36,7 +82,7 @@ void PomodoroIO::ShowMessage(std::string s, unsigned int remaining)
 
     if (remaining) {
         std::cout << std::endl;
-        std::cout << "              Remaining time: " << remaining << std::endl;
+        std::cout << Padding(remaining) << RemainingTimeFormat(remaining) << std::endl;
     }
 
     else {
