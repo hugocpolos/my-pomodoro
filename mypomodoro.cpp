@@ -117,6 +117,11 @@ Pomodoro::PomodoroFSM::PomodoroStep Pomodoro::PomodoroFSM::GetNextFSMStep()
     }
 }
 
+void Pomodoro::PomodoroFSM::RunInitialState()
+{
+    PomodoroIO::ShowMessage("    ⌚ ⌚    Starting Pomodoro App     ⌚ ⌚");
+}
+
 void Pomodoro::PomodoroFSM::RunActiveState()
 {
     PomodoroIO::ShowMessage("    💪 💪    It is now time to focus   💪 💪", t);
@@ -137,6 +142,7 @@ void Pomodoro::PomodoroFSM::RunFSMStep()
     switch (s) {
 
         case PomodoroStep::initial:
+            RunInitialState();
             break;
 
         case PomodoroStep::active:
@@ -203,13 +209,13 @@ void Pomodoro::Run()
             timer = 0;
         }
 
-        if (step == PomodoroFSM::PomodoroStep::active and timer >= active_time) {
+        if (step == PomodoroFSM::PomodoroStep::active && timer >= active_time) {
             fsm.NextStep();
             fsm.SetTimer(rest_time);
             timer = 0;
             cycles--;
         }
-        if (step == PomodoroFSM::PomodoroStep::rest and timer >= rest_time) {
+        if (step == PomodoroFSM::PomodoroStep::rest && timer >= rest_time) {
             fsm.NextStep();
             fsm.SetTimer(active_time);
             timer = 0;
@@ -228,10 +234,6 @@ int main(int argc, char **argv)
     const unsigned int active_time = atol(argv[1]) * 60;
     const unsigned int rest_time = atol(argv[2]) * 60;
     const unsigned int cycles = (argc == 4) ? atol(argv[3]) : 0;
-
-    PomodoroIO::ShowMessage("    ⌚ ⌚    Starting Pomodoro App     ⌚ ⌚");
-
-    sleep(1);
 
     auto pomodoro = Pomodoro(active_time, rest_time, cycles);
     pomodoro.Run();

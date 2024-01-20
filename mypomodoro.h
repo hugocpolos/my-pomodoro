@@ -22,6 +22,7 @@ class Pomodoro {
 
         PomodoroStep GetNextFSMStep();
 
+        void RunInitialState();
         void RunActiveState();
         void RunRestState();
         void Transition();
