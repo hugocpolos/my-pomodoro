@@ -185,12 +185,12 @@ void Pomodoro::PomodoroFSM::SetTimer(const time_t _t)
     t = _t;
 }
 
-Pomodoro::Pomodoro(const unsigned int _active_time, const unsigned int _rest_time,
+Pomodoro::Pomodoro(const unsigned int _focus_time, const unsigned int _rest_time,
                    const unsigned int _cycles)
-    : active_time(_active_time), rest_time(_rest_time), cycles(_cycles), timer(0)
+    : focus_time(_focus_time), rest_time(_rest_time), cycles(_cycles), timer(0)
 {
     fsm = PomodoroFSM();
-    fsm.SetTimer(active_time);
+    fsm.SetTimer(focus_time);
     infinite_pomodoro = (cycles == 0);
 }
 
@@ -209,7 +209,7 @@ void Pomodoro::Run()
             timer = 0;
         }
 
-        if (step == PomodoroFSM::PomodoroStep::active && timer >= active_time) {
+        if (step == PomodoroFSM::PomodoroStep::active && timer >= focus_time) {
             fsm.NextStep();
             fsm.SetTimer(rest_time);
             timer = 0;
@@ -217,7 +217,7 @@ void Pomodoro::Run()
         }
         if (step == PomodoroFSM::PomodoroStep::rest && timer >= rest_time) {
             fsm.NextStep();
-            fsm.SetTimer(active_time);
+            fsm.SetTimer(focus_time);
             timer = 0;
             cycles--;
         }
@@ -227,14 +227,14 @@ void Pomodoro::Run()
 int main(int argc, char **argv)
 {
     if (argc != 4 && argc != 3) {
-        std::cout << "Usage: " << argv[0] << " active_time rest_time [cycles]" << std::endl;
+        std::cout << "Usage: " << argv[0] << " focus_time rest_time [cycles]" << std::endl;
         return 1;
     }
 
-    const unsigned int active_time = atol(argv[1]) * 60;
+    const unsigned int focus_time = atol(argv[1]) * 60;
     const unsigned int rest_time = atol(argv[2]) * 60;
     const unsigned int cycles = (argc == 4) ? atol(argv[3]) : 0;
 
-    auto pomodoro = Pomodoro(active_time, rest_time, cycles);
+    auto pomodoro = Pomodoro(focus_time, rest_time, cycles);
     pomodoro.Run();
 }

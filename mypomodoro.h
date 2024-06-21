@@ -39,7 +39,7 @@ class Pomodoro {
     };
 
    private:
-    unsigned int active_time;
+    unsigned int focus_time;
     unsigned int rest_time;
     unsigned int cycles;
 
@@ -49,7 +49,7 @@ class Pomodoro {
     bool infinite_pomodoro;
 
    public:
-    Pomodoro(const unsigned int _active_time, const unsigned int _rest_time,
+    Pomodoro(const unsigned int _focus_time, const unsigned int _rest_time,
              const unsigned int _cycles);
     ~Pomodoro() = default;
 
