@@ -13,9 +13,9 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    const unsigned int focus_time = atol(argv[1]) * 60;
-    const unsigned int rest_time = atol(argv[2]) * 60;
-    const unsigned int cycles = (argc == 4) ? atol(argv[3]) : 0;
+    const unsigned int focus_time = std::atol(argv[1]) * 60;
+    const unsigned int rest_time = std::atol(argv[2]) * 60;
+    const unsigned int cycles = (argc == 4) ? std::atol(argv[3]) : 0;
 
     auto pomodoro = Pomodoro(focus_time, rest_time, cycles, true);
     pomodoro.Run();
