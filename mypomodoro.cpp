@@ -13,11 +13,15 @@ void PomodoroIO::ClearScreen()
 
 void PomodoroIO::PlayBell()
 {
-    system("(speaker-test -t sine -f 244 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
-    system("(speaker-test -t sine -f 444 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
-    system("(speaker-test -t sine -f 644 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
-    system("(speaker-test -t sine -f 844 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
-    system("(speaker-test -t sine -f 644 1>/dev/null)& pid=$!; sleep 0.3s; kill -9 $pid");
+    int ret;
+    ret = system("(speaker-test -t sine -f 244 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
+    ret += system("(speaker-test -t sine -f 444 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
+    ret += system("(speaker-test -t sine -f 644 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
+    ret += system("(speaker-test -t sine -f 844 1>/dev/null)& pid=$!; sleep 0.2s; kill -9 $pid");
+    ret += system("(speaker-test -t sine -f 644 1>/dev/null)& pid=$!; sleep 0.3s; kill -9 $pid");
+    if (ret) {
+        std::cerr << "Error playing a bell indicator";
+    }
 }
 
 std::string PomodoroIO::RemainingTimeFormat(uint32_t remaining_time)
@@ -67,9 +71,9 @@ void PomodoroIO::ShowMessage(std::string s, unsigned int remaining)
 {
     ClearScreen();
 
-    std::cout << "🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅  🍅 🍅 🍅 🍅 🍅 🍅 🍅" << std::endl;
-    std::cout << "🍅 🍅 🍅 🍅 🍅   Pomodoro   app   🍅 🍅 🍅 🍅" << std::endl;
-    std::cout << "🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅  🍅 🍅 🍅 🍅 🍅 🍅 🍅" << std::endl;
+    std::cout << "🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅  🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅" << std::endl;
+    std::cout << "🍅 🍅 🍅 🍅 🍅   Pomodoro   app   🍅 🍅 🍅 🍅 🍅" << std::endl;
+    std::cout << "🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅  🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅" << std::endl;
 
     std::cout << std::endl;
     std::cout << std::endl;
@@ -93,7 +97,7 @@ void PomodoroIO::ShowMessage(std::string s, unsigned int remaining)
     std::cout << std::endl;
     std::cout << std::endl;
     std::cout << std::endl;
-    std::cout << "🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅  🍅 🍅 🍅 🍅 🍅 🍅 🍅";
+    std::cout << "🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅  🍅 🍅 🍅 🍅 🍅 🍅 🍅 🍅";
     std::cout.flush();
 }
 
@@ -169,9 +173,11 @@ void Pomodoro::PomodoroFSM::NextStep()
     s = GetNextFSMStep();
 }
 
-void Pomodoro::PomodoroFSM::Run()
+void Pomodoro::PomodoroFSM::Run(const bool ascii_app)
 {
-    RunFSMStep();
+    if (ascii_app) {
+        RunFSMStep();
+    }
     t--;
 }
 
@@ -180,61 +186,77 @@ Pomodoro::PomodoroFSM::PomodoroStep Pomodoro::PomodoroFSM::GetCurrentStep()
     return s;
 }
 
+time_t Pomodoro::PomodoroFSM::GetTimer() const
+{
+    return t;
+}
+
 void Pomodoro::PomodoroFSM::SetTimer(const time_t _t)
 {
     t = _t;
 }
 
 Pomodoro::Pomodoro(const unsigned int _focus_time, const unsigned int _rest_time,
-                   const unsigned int _cycles)
-    : focus_time(_focus_time), rest_time(_rest_time), cycles(_cycles), timer(0)
+                   const unsigned int _cycles, const bool _ascii_app)
+    : focus_time(_focus_time),
+      rest_time(_rest_time),
+      cycles(_cycles),
+      ascii_app(_ascii_app),
+      timer(0)
 {
     fsm = PomodoroFSM();
     fsm.SetTimer(focus_time);
     infinite_pomodoro = (cycles == 0);
 }
 
-void Pomodoro::Run()
+time_t Pomodoro::GetRemainingTime() const
 {
+    return fsm.GetTimer();
+}
+void Pomodoro::Tick()
+{
+    fsm.Run(ascii_app);
+    timer++;
 
-    while (cycles > 0 || infinite_pomodoro) {
-        fsm.Run();
-        sleep(1);
-        timer++;
+    auto step = fsm.GetCurrentStep();
+    if (step == PomodoroFSM::PomodoroStep::initial) {
+        fsm.NextStep();
+        step = fsm.GetCurrentStep();
+        timer = 0;
+    }
 
-        auto step = fsm.GetCurrentStep();
-        if (step == PomodoroFSM::PomodoroStep::initial) {
-            fsm.NextStep();
-            step = fsm.GetCurrentStep();
-            timer = 0;
-        }
-
-        if (step == PomodoroFSM::PomodoroStep::active && timer >= focus_time) {
-            fsm.NextStep();
-            fsm.SetTimer(rest_time);
-            timer = 0;
-            cycles--;
-        }
-        if (step == PomodoroFSM::PomodoroStep::rest && timer >= rest_time) {
-            fsm.NextStep();
-            fsm.SetTimer(focus_time);
-            timer = 0;
-            cycles--;
-        }
+    if (step == PomodoroFSM::PomodoroStep::active && timer >= focus_time) {
+        fsm.NextStep();
+        fsm.SetTimer(rest_time);
+        timer = 0;
+        cycles--;
+    }
+    if (step == PomodoroFSM::PomodoroStep::rest && timer >= rest_time) {
+        fsm.NextStep();
+        fsm.SetTimer(focus_time);
+        timer = 0;
+        cycles--;
     }
 }
 
-int main(int argc, char **argv)
+Pomodoro::PomodoroFSM::PomodoroStep Pomodoro::currentStep()
 {
-    if (argc != 4 && argc != 3) {
-        std::cout << "Usage: " << argv[0] << " focus_time rest_time [cycles]" << std::endl;
-        return 1;
+    return fsm.GetCurrentStep();
+}
+
+bool Pomodoro::HasEnded()
+{
+    if (infinite_pomodoro) {
+        return false;
     }
 
-    const unsigned int focus_time = atol(argv[1]) * 60;
-    const unsigned int rest_time = atol(argv[2]) * 60;
-    const unsigned int cycles = (argc == 4) ? atol(argv[3]) : 0;
+    return (cycles <= 0);
+}
 
-    auto pomodoro = Pomodoro(focus_time, rest_time, cycles);
-    pomodoro.Run();
+void Pomodoro::Run()
+{
+    while (!HasEnded()) {
+        sleep(1);
+        Tick();
+    }
 }

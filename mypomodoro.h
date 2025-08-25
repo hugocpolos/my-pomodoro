@@ -1,3 +1,6 @@
+#ifndef MYPOMODORO_H
+#define MYPOMODORO_H
+
 #include <iostream>
 
 namespace PomodoroIO {
@@ -11,7 +14,7 @@ void ShowMessage(std::string s, unsigned int remaining = 0);
 }  // namespace PomodoroIO
 
 class Pomodoro {
-
+   public:
     class PomodoroFSM {
        public:
         enum class PomodoroStep { initial, active, rest };
@@ -33,8 +36,9 @@ class Pomodoro {
         ~PomodoroFSM() = default;
 
         void NextStep();
-        void Run();
+        void Run(const bool ascii_app);
         PomodoroStep GetCurrentStep();
+        time_t GetTimer() const;
         void SetTimer(const time_t _t);
     };
 
@@ -42,6 +46,7 @@ class Pomodoro {
     unsigned int focus_time;
     unsigned int rest_time;
     unsigned int cycles;
+    bool ascii_app;
 
     time_t timer;
     PomodoroFSM fsm;
@@ -50,8 +55,15 @@ class Pomodoro {
 
    public:
     Pomodoro(const unsigned int _focus_time, const unsigned int _rest_time,
-             const unsigned int _cycles);
+             const unsigned int _cycles, const bool _ascii_app);
     ~Pomodoro() = default;
 
+    time_t GetRemainingTime() const;
+    void Tick();
+    bool HasEnded();
     void Run();
+
+    PomodoroFSM::PomodoroStep currentStep();
 };
+
+#endif
